@@ -3,6 +3,13 @@ from datetime import datetime, timedelta
 from lib.record import Record
 
 class AddressBook(UserDict):
+    @staticmethod
+    def _birthday_for_year(birthday, year):
+        try:
+            return birthday.replace(year=year)
+        except ValueError:
+            return birthday.replace(year=year, day=28)
+
     def add_record(self, record):
         self.data[record.name.value] = record
 
@@ -27,10 +34,10 @@ class AddressBook(UserDict):
                 continue
 
             birthday = record.birthday.value.date()
-            next_birthday = birthday.replace(year=today.year)
+            next_birthday = self._birthday_for_year(birthday, today.year)
 
             if next_birthday < today:
-                next_birthday = next_birthday.replace(year=today.year + 1)
+                next_birthday = self._birthday_for_year(birthday, today.year + 1)
 
             days_until_birthday = (next_birthday - today).days
 

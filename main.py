@@ -82,11 +82,26 @@ def print_unknown_command(command):
         print_available_commands()
 
 
+def validate_args(command, args):
+    expected_args = len(COMMAND_SPECS[command]["args"])
+    if len(args) == expected_args:
+        return True
+
+    print(colored("Invalid number of arguments.", COLOR_ERROR))
+    print_command_hints(command)
+    return False
+
+
 def main():
     init(autoreset=False)
     contacts_file = Path(__file__).parent / "persistence" / "address_book.json"
     contacts_file.parent.mkdir(parents=True, exist_ok=True)
-    book: AddressBook = load_address_book(contacts_file)
+    try:
+        book: AddressBook = load_address_book(contacts_file)
+    except ValueError as e:
+        print(colored(str(e), COLOR_ERROR))
+        print(colored("Starting with an empty address book.", COLOR_MESSAGE))
+        book = AddressBook()
     print(colored("Welcome to the assistant bot!", COLOR_MESSAGE))
     print_available_commands()
 
@@ -100,16 +115,21 @@ def main():
             continue
 
         if command in ["close", "exit"]:
+            if not validate_args(command, args):
+                continue
             print(colored("Good bye!", COLOR_MESSAGE))
             break
 
         if command == "hello":
+            if not validate_args("hello", args):
+                continue
             print(colored("How can I help you?", COLOR_MESSAGE))
         elif command == "help":
+            if not validate_args("help", args):
+                continue
             print_available_commands()
         elif command == "add":
-            if len(args) < 2:
-                print_command_hints("add")
+            if not validate_args("add", args):
                 continue
 
             name, phone = args[0], args[1]
@@ -126,8 +146,7 @@ def main():
             except ValueError as e:
                 print(colored(str(e), COLOR_ERROR))
         elif command == "change":
-            if len(args) < 3:
-                print_command_hints("change")
+            if not validate_args("change", args):
                 continue
 
             name, old_phone, new_phone = args[0], args[1], args[2]
@@ -144,8 +163,7 @@ def main():
             except ValueError as e:
                 print(colored(str(e), COLOR_ERROR))
         elif command == "phone":
-            if len(args) < 1:
-                print_command_hints("phone")
+            if not validate_args("phone", args):
                 continue
 
             name = args[0]
@@ -157,8 +175,7 @@ def main():
                 phones = ", ".join(phone.value for phone in record.phones)
                 print(colored(phones if phones else "No phones.", COLOR_MESSAGE))
         elif command == "add-birthday":
-            if len(args) < 2:
-                print_command_hints("add-birthday")
+            if not validate_args("add-birthday", args):
                 continue
 
             name, birthday = args[0], args[1]
@@ -175,8 +192,7 @@ def main():
             except ValueError as e:
                 print(colored(str(e), COLOR_ERROR))
         elif command == "show-birthday":
-            if len(args) < 1:
-                print_command_hints("show-birthday")
+            if not validate_args("show-birthday", args):
                 continue
 
             name = args[0]
@@ -189,6 +205,8 @@ def main():
             else:
                 print(colored(record.birthday.value.strftime("%d.%m.%Y"), COLOR_MESSAGE))
         elif command == "birthdays":
+            if not validate_args("birthdays", args):
+                continue
             upcoming_birthdays = book.get_upcoming_birthdays()
             if not upcoming_birthdays:
                 print(colored("No birthdays in the next 7 days.", COLOR_MESSAGE))
@@ -199,6 +217,8 @@ def main():
                         f"{colored(item['congratulation_date'], COLOR_ARG)}"
                     )
         elif command == "all":
+            if not validate_args("all", args):
+                continue
             print(colored(str(book) if book.data else "No contacts saved.", COLOR_MESSAGE))
         else:
             print_unknown_command(command)
